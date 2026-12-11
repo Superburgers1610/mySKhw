@@ -1,0 +1,1845 @@
+@import 'tailwindcss';
+
+/*
+ * The mode and the theme live on <html data-theme data-palette>, set before paint by the bootstrap
+ * script. Token selectors don't require :root, so a wrapper element can preview a theme.
+ */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* Compact mode: denser rows and cards, set on <html data-density> before paint. */
+@custom-variant compact (&:where([data-density=compact] *));
+/* Phones with room to spare (not the iPhone SE): the navy band breathes more. */
+@custom-variant tall (@media (min-height: 740px) and (max-width: 1023px));
+/* A saved session on this device (set before paint by lib/theme.ts): signed-out screens hide. */
+@custom-variant signed-in (&:where([data-session=in] *));
+
+/*
+ * ── Design tokens ──
+ * No new colors, fonts or radii. School blue, the blue fill, neon and pink come from src/lib/brand.ts (layout.tsx publishes them as
+ * --school-* variables on <html>), so the official hexes are a one-line swap there.
+ * `npm run contrast:check` parses this file: keep one `--name: #hex` per line in the theme blocks.
+ */
+:root,
+[data-theme='light'],
+[data-theme='light'] .no-palette {
+  /* Fixed chrome heights. The band scrolls away, so only the safe area sits above the sticky
+     filter row. The phone dock floats: 64px tall and 8px off the edges on short phones (the iPhone
+     SE budget); 72px and 12px off the edges on tall ones. */
+  --header-h: env(safe-area-inset-top);
+  --filter-h: 44px;
+  --nav-h: calc(
+    64px + max(8px, env(safe-area-inset-bottom))
+  ); /* the floating dock and its gap: 72px on an iPhone SE */
+
+  /* Page and surfaces */
+  --ground: #eef1f7;
+  --surface: #ffffff;
+  --surface-2: #e6eaf2;
+  --line: #e1e5ee; /* row dividers inside cards; decorative only */
+  --card-border: rgb(15 23 41 / 0.06);
+  --ink: #0f1729;
+  --text-2: #4f5870;
+
+  /* Control boundaries (≥ 3:1 against the surface). Control outlines use --border-strong. */
+  --field-border: #8a8fa0;
+  --control-border: #6f778c;
+  --switch-border: #8a8fa0;
+  --field-focus: #9db4f2;
+  --segment-track: #e1e6ef;
+
+  /* Status (never pink; pink stays ≥ 40° in hue from danger) */
+  --warn: #9a4705;
+  --big-bg: #fbe6cf;
+  --big-fg: #8a3f04;
+  --danger: #b42a24;
+  --danger-soft: #f7e1df;
+  --success: #13793a;
+
+  /* Accent (school blue by default). White text on the fill in both themes. */
+  --accent: var(--school-blue-l);
+  --accent-fg: #ffffff;
+  /* The selected day (strip, month, timetable): the fill unless a theme gives it its own color. */
+  --sel-fill: var(--fill-to);
+  --sel-fg: #ffffff;
+  --accent-soft: #dde5fa;
+  --fill-from: var(--school-fill-from);
+  --fill-to: var(--school-fill-to);
+  --neon: var(--school-neon-l);
+  --glow-rgb: 47 107 255;
+
+  /* Pink: brand and today only, never data, errors or buttons. */
+  --pink: var(--school-pink-l);
+  --pink-soft: #fce9f2;
+  --pink-dot: var(--school-pink-dot);
+  --pink-logo: var(--school-pink-logo);
+  /* The logo's SK and tick off the band: the school's blue and pink, never the accent. */
+  --logo-sk: var(--school-blue-l);
+  --logo-tick: var(--pink);
+
+  /* The navy band */
+  --band-mid: #132a6b; /* the band: one flat navy */
+  --band-ink: #f3f5fa;
+  --band-text-2: #b9c4e4;
+  --band-line: rgb(255 255 255 / 0.1);
+  --band-control: rgb(255 255 255 / 0.07);
+  --band-control-border: rgb(255 255 255 / 0.13);
+  --band-heavy: #ffc266;
+  --band-control-strong: rgb(255 255 255 / 0.12); /* a filled code cell (JoinPhone) */
+  --band-focus: #8aa8ff; /* the code cell with the caret: the dark accent (JoinPhone) */
+  --band-danger: #ffb3ac; /* errors on the band (JoinInvalid); the dark --danger is 3.7:1 there */
+  /* Today's date in the strip below 360px (no room for its dot). Themes where it fails use band ink. */
+  --band-today: var(--school-pink-d);
+
+  /* Subject colors: on the subject name text only. */
+  --subject-blue: #3b5ba5;
+  --subject-teal: #2f7c82;
+  --subject-green: #4c7a3d;
+  --subject-ochre: #8a6a1f;
+  --subject-rust: #a15a2e;
+  --subject-wine: #9a3b4a;
+  --subject-violet: #6b4e9b;
+  --subject-olive: #5f6b24;
+  --subject-pine: #2e7556;
+  --subject-plum: #7a4a80;
+
+  /* Toast: an ink card (dark theme; light toasts are white cards). Also the landing ink chips. */
+  --toast-bg: #0f1729;
+  --toast-fg: #f3f5fa;
+
+  /* Shadows: cards rest on a hairline border with a soft blue-tinted lift; things
+     that float over content (sheets, menus, the + button) cast a real shadow. */
+  --shadow-card: 0 1px 2px rgb(15 23 41 / 0.05), 0 8px 24px -16px rgb(31 79 204 / 0.16);
+  --shadow-card-sm: 0 1px 2px rgb(15 23 41 / 0.05);
+  --shadow-sheet: 0 -12px 28px -18px rgb(5 12 40 / 0.45);
+  --shadow-modal: 0 -24px 60px -24px rgb(6 12 32 / 0.6);
+  --shadow-float: 0 24px 60px -24px rgb(6 12 32 / 0.6), 0 2px 6px -2px rgb(15 23 41 / 0.08);
+  --shadow-nav: 0 -1px 0 var(--line);
+  --shadow-band: none;
+  --scrim: rgb(6 12 32 / 0.45);
+
+  /* Layer order */
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-fab: 30;
+  --z-panel: 40;
+  --z-overlay: 50;
+  --z-toast: 60;
+
+  color-scheme: light;
+}
+
+/*
+ * Dark: Graphite, neutral greys with no blue, so the navy band is the one colored block.
+ * It declares every token a dark theme can override, so `.no-palette`
+ * (the front page and the entry pages) resets a theme in both modes.
+ */
+[data-theme='dark'],
+[data-theme='dark'] .no-palette {
+  --ground: #121316;
+  --surface: #1b1d21;
+  --surface-2: #25282d;
+  --line: #2a2d33;
+  --card-border: rgb(255 255 255 / 0.08);
+  --ink: #ececee;
+  --text-2: #a7aab2;
+
+  --field-border: #74787f;
+  --control-border: #80848e;
+  --switch-border: #74787f;
+  --field-focus: #5a78c8;
+  --segment-track: #25282d;
+
+  --warn: #f2b35e;
+  --big-bg: #3a2a17;
+  --big-fg: #f2b35e;
+  --danger: #f2766e;
+  --danger-soft: #3a1a1c;
+  --success: #5fcf8b;
+
+  --accent: var(--school-blue-d);
+  --accent-soft: #1d2a50;
+  --fill-from: var(--school-fill-from);
+  --fill-to: var(--school-fill-to);
+  --sel-fill: var(--fill-to);
+  --sel-fg: #ffffff;
+  --neon: var(--school-neon-d);
+  --glow-rgb: 110 151 255;
+
+  --pink: var(--school-pink-d);
+  --pink-soft: #3a1d2e;
+  --logo-sk: var(--school-blue-d);
+
+  --band-mid: #16307e;
+  --band-ink: #f3f5fa;
+  --band-text-2: #b9c4e4;
+  --band-line: rgb(255 255 255 / 0.1);
+  --band-control: rgb(255 255 255 / 0.07);
+  --band-control-border: rgb(255 255 255 / 0.13);
+  --band-control-strong: rgb(255 255 255 / 0.12);
+  --band-heavy: #ffc266;
+  --band-focus: #8aa8ff;
+  --band-danger: #ffb3ac;
+
+  --subject-blue: #8fa7e0;
+  --subject-teal: #7dc0c4;
+  --subject-green: #93bf84;
+  --subject-ochre: #d1b26a;
+  --subject-rust: #e09a70;
+  --subject-wine: #e08a98;
+  --subject-violet: #b39ae0;
+  --subject-olive: #b7c07a;
+  --subject-pine: #7cc4a3;
+  --subject-plum: #cb9ad2;
+
+  --toast-bg: #2c2f36;
+  --toast-fg: #ececee;
+
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  --shadow-card-sm: 0 4px 12px -8px rgb(0 0 0 / 0.8);
+  --shadow-sheet: 0 -14px 30px -16px rgb(0 0 0 / 0.9);
+  --shadow-modal: 0 -24px 60px -24px rgb(0 0 0 / 0.9);
+  --shadow-float: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(0 0 0 / 0.9);
+  --shadow-nav: 0 -1px 0 var(--line);
+  --shadow-band: none;
+  --scrim: rgb(0 0 0 / 0.55);
+
+  color-scheme: dark;
+}
+
+/*
+ * Themes, one per <html data-palette> value (the list is in src/lib/themes.ts). Each overrides its
+ * mode's base (light or dark) and declares only tokens that base declares, so `.no-palette` resets
+ * it. Classic (light) and Graphite (dark) are the bases, with no block. After editing colors, run
+ * `npm run contrast:check`.
+ */
+[data-palette='paper'] {
+  --ground: #f3eee4;
+  --surface: #fffcf6;
+  --surface-2: #f1ebdf;
+  --line: #e7dfd0;
+  --card-border: rgb(60 45 20 / 0.08);
+  --ink: #1f1a14;
+  --text-2: #5e5649;
+  --control-border: #7d7466;
+  --shadow-card: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -16px rgb(60 45 20 / 0.18);
+  --segment-track: #f1ebdf;
+}
+[data-palette='high-contrast'] {
+  --ground: #ffffff;
+  --surface-2: #eceef2;
+  --line: #c6cbd5;
+  --card-border: #0f1729;
+  --ink: #000000;
+  --text-2: #2b303b;
+  --accent: #1240b5;
+  --accent-soft: #dce4fb;
+  --band-mid: #05070d;
+  --band-text-2: #dfe4ee;
+  --control-border: #2b303b;
+  --shadow-card: none;
+  --segment-track: #eceef2;
+  --fill-from: #1240b5;
+  --fill-to: #1240b5;
+  --glow-rgb: 18 64 181;
+  --neon: #1240b5;
+  --field-focus: #94a9de;
+  --field-border: #2b303b;
+  --switch-border: #2b303b;
+}
+[data-palette='school'] {
+  --ground: #f7f2f7;
+  --surface-2: #f1eaf1;
+  --line: #ece2ec;
+  --card-border: rgb(80 20 60 / 0.07);
+  --ink: #1a1424;
+  --text-2: #5a5266;
+  --control-border: #7a6f80;
+  --segment-track: #f1eaf1;
+  --sel-fill: #be2390;
+}
+[data-palette='cotton-candy'] {
+  --ground: #eef2fc;
+  --surface-2: #e7ebf7;
+  --line: #e0e6f3;
+  --band-mid: #b02a72;
+  --band-today: #f3f5fa;
+  --band-text-2: #ffdcee;
+  --band-line: rgb(255 255 255 / 0.18);
+  --band-heavy: #ffe28f;
+  --segment-track: #e7ebf7;
+  --band-danger: #ffd9d4;
+}
+[data-palette='sakura'] {
+  --ground: #fbf1f5;
+  --surface: #fffafc;
+  --surface-2: #f7e7ee;
+  --line: #f1e0e8;
+  --card-border: rgb(120 20 70 / 0.08);
+  --ink: #2a1020;
+  --text-2: #6b4c5c;
+  --accent: #a8196f;
+  --accent-soft: #fae0ee;
+  --band-mid: #6e1a4f;
+  --band-text-2: #f1c6dd;
+  --band-heavy: #ffd27a;
+  --control-border: #8c6f7e;
+  --segment-track: #f7e7ee;
+  --fill-from: #a8196f;
+  --fill-to: #a8196f;
+  --sel-fill: #be2390;
+  --glow-rgb: 168 25 111;
+  --neon: #a8196f;
+  --field-focus: #d898be;
+}
+[data-palette='ocean'] {
+  --ground: #edf4f4;
+  --surface-2: #dfeceb;
+  --line: #dce8e7;
+  --accent: #0f766e;
+  --accent-soft: #dcefed;
+  --band-mid: #0d4651;
+  --band-text-2: #b6d7da;
+  --shadow-card: 0 1px 2px rgb(13 70 81 / 0.06), 0 8px 24px -16px rgb(13 70 81 / 0.2);
+  --segment-track: #dfeceb;
+  --fill-from: #0f766e;
+  --fill-to: #0f766e;
+  --sel-fill: #11796f;
+  --glow-rgb: 15 118 110;
+  --neon: #0f766e;
+  --field-focus: #93c1be;
+}
+[data-palette='mint'] {
+  --ground: #eef8f4;
+  --surface-2: #e2f1eb;
+  --line: #dceee6;
+  --ink: #0f1f19;
+  --text-2: #4b5f57;
+  --accent: #0d7a5c;
+  --accent-soft: #ddf2e9;
+  --band-mid: #0f4d3c;
+  --band-text-2: #b7dccd;
+  --segment-track: #e2f1eb;
+  --fill-from: #0d7a5c;
+  --fill-to: #0d7a5c;
+  --glow-rgb: 13 122 92;
+  --neon: #0d7a5c;
+  --field-focus: #92c3b6;
+}
+[data-palette='sky'] {
+  --ground: #edf5fc;
+  --surface-2: #dfecf8;
+  --line: #dde9f5;
+  --ink: #0d1a2a;
+  --text-2: #4b5a6c;
+  --accent: #0b5fa8;
+  --accent-soft: #d9e9f8;
+  --band-mid: #0a3f73;
+  --band-text-2: #bcd6ee;
+  --segment-track: #dfecf8;
+  --fill-from: #0b5fa8;
+  --fill-to: #0b5fa8;
+  --sel-fill: #0b6cc0;
+  --glow-rgb: 11 95 168;
+  --neon: #0b5fa8;
+  --field-focus: #91b7d8;
+}
+[data-palette='lavender'] {
+  --ground: #f4f2fb;
+  --surface-2: #ebe7f7;
+  --line: #e7e3f3;
+  --ink: #1b1530;
+  --text-2: #5a5470;
+  --accent: #5b3fc4;
+  --accent-soft: #e6e0fa;
+  --band-mid: #2e2163;
+  --band-text-2: #cbc2ef;
+  --segment-track: #ebe7f7;
+  --fill-from: #5b3fc4;
+  --fill-to: #5b3fc4;
+  --glow-rgb: 91 63 196;
+  --neon: #5b3fc4;
+  --field-focus: #b5a9e4;
+}
+[data-palette='sunset'] {
+  --ground: #fbf2ee;
+  --surface-2: #f6e7e1;
+  --line: #f1e1da;
+  --card-border: rgb(90 30 10 / 0.07);
+  --ink: #24130d;
+  --text-2: #66534b;
+  --accent: #a8361a;
+  --accent-soft: #fbe1d8;
+  --band-mid: #6e2410;
+  --band-text-2: #f3c9b8;
+  --band-heavy: #ffe08a;
+  --control-border: #86716a;
+  --segment-track: #f6e7e1;
+  --fill-from: #b23a12;
+  --fill-to: #b23a12;
+  --glow-rgb: 178 58 18;
+  --neon: #b23a12;
+  --field-focus: #dca694;
+}
+[data-palette='sand'] {
+  --ground: #f6f0e1;
+  --surface: #fdf8ec;
+  --surface-2: #f0e9d6;
+  --line: #e9e0cb;
+  --card-border: rgb(60 50 20 / 0.08);
+  --ink: #1c2b33;
+  --text-2: #55625f;
+  --accent: #1a6aa8;
+  --accent-soft: #dfe9f2;
+  --band-mid: #073642;
+  --band-text-2: #b6cdd2;
+  --control-border: #77807a;
+  --segment-track: #f0e9d6;
+  --fill-from: #1a6aa8;
+  --fill-to: #1a6aa8;
+  --glow-rgb: 26 106 168;
+  --neon: #1a6aa8;
+  --field-focus: #98bcd8;
+}
+[data-palette='graphite-light'] {
+  --ground: #f1f1f3;
+  --surface-2: #eaeaed;
+  --line: #e3e3e8;
+  --accent: #3f3f46;
+  --accent-soft: #e4e4e7;
+  --band-mid: #1c1c21;
+  --band-text-2: #c9c9d1;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -16px rgb(0 0 0 / 0.15);
+  --segment-track: #eaeaed;
+  --fill-from: #3f3f46;
+  --fill-to: #3f3f46;
+  --sel-fill: #52525b;
+  --glow-rgb: 63 63 70;
+  --neon: #3f3f46;
+  --field-focus: #a9a9ac;
+}
+[data-palette='mist'] {
+  --ground: #f1f4f9;
+  --surface-2: #e6ebf3;
+  --line: #e3e8f0;
+  --accent: #2f55c0;
+  --accent-soft: #e1e8f8;
+  --band-mid: #d3def5;
+  --band-today: #14213d;
+  --band-ink: #14213d;
+  --band-text-2: #4a5878;
+  --band-line: rgb(20 33 61 / 0.1);
+  --band-heavy: #9a4705;
+  --segment-track: #e6ebf3;
+  --fill-from: #3a5fc8;
+  --fill-to: #3a5fc8;
+  --glow-rgb: 58 95 200;
+  --neon: #3a5fc8;
+  --field-focus: #a6b7e6;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #3a5fc8;
+  --band-danger: #b42a24;
+}
+[data-palette='blush'] {
+  --ground: #fbf4f6;
+  --surface-2: #f4e8ed;
+  --line: #f1e5ea;
+  --ink: #2b1a22;
+  --text-2: #6a5560;
+  --accent: #a52a78;
+  --accent-soft: #f9e1ee;
+  --band-mid: #f5d9e5;
+  --band-today: #3d1530;
+  --band-ink: #3d1530;
+  --band-text-2: #7a4a63;
+  --band-line: rgb(61 21 48 / 0.1);
+  --band-heavy: #9a4705;
+  --control-border: #8c7480;
+  --segment-track: #f4e8ed;
+  --fill-from: #b03384;
+  --fill-to: #b03384;
+  --glow-rgb: 176 51 132;
+  --neon: #b03384;
+  --field-focus: #dba3c8;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #b03384;
+  --band-danger: #b42a24;
+}
+[data-palette='sage'] {
+  --ground: #f3f6f2;
+  --surface-2: #e7ede5;
+  --line: #e4eae2;
+  --ink: #18211a;
+  --text-2: #56635a;
+  --accent: #356650;
+  --accent-soft: #dfeadf;
+  --band-mid: #d5e2d3;
+  --band-today: #1c3324;
+  --band-ink: #1c3324;
+  --band-text-2: #4d6455;
+  --band-line: rgb(28 51 36 / 0.1);
+  --band-heavy: #9a4705;
+  --control-border: #76807a;
+  --segment-track: #e7ede5;
+  --fill-from: #3d7056;
+  --fill-to: #3d7056;
+  --glow-rgb: 61 112 86;
+  --neon: #3d7056;
+  --field-focus: #a8bfb3;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #3d7056;
+  --band-danger: #b42a24;
+}
+[data-palette='butter'] {
+  --ground: #fbf8ee;
+  --surface: #fffdf7;
+  --surface-2: #f2ecd9;
+  --line: #efe8d4;
+  --ink: #26200f;
+  --text-2: #655c45;
+  --accent: #6e5108;
+  --accent-soft: #f5ebc8;
+  --band-mid: #f3e3a8;
+  --band-today: #3a2c05;
+  --band-ink: #3a2c05;
+  --band-text-2: #6b5a2a;
+  --band-line: rgb(58 44 5 / 0.12);
+  --band-heavy: #a1350a;
+  --control-border: #857a60;
+  --segment-track: #f2ecd9;
+  --fill-from: #7a5a10;
+  --fill-to: #7a5a10;
+  --glow-rgb: 122 90 16;
+  --neon: #7a5a10;
+  --field-focus: #c3b593;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #7a5a10;
+  --band-danger: #b42a24;
+}
+[data-palette='lilac-haze'] {
+  --ground: #f6f4fb;
+  --surface-2: #ece8f6;
+  --line: #e9e5f3;
+  --ink: #1c1830;
+  --text-2: #5c5672;
+  --accent: #5a3fc0;
+  --accent-soft: #e9e3fa;
+  --band-mid: #e0d8f6;
+  --band-today: #2a1f5a;
+  --band-ink: #2a1f5a;
+  --band-text-2: #5b4f88;
+  --band-line: rgb(42 31 90 / 0.1);
+  --band-heavy: #9a4705;
+  --segment-track: #ece8f6;
+  --fill-from: #6146c8;
+  --fill-to: #6146c8;
+  --glow-rgb: 97 70 200;
+  --neon: #6146c8;
+  --field-focus: #b8ace6;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #6146c8;
+  --band-danger: #b42a24;
+}
+[data-palette='seafoam'] {
+  --ground: #f0f7f6;
+  --surface-2: #e2efed;
+  --line: #dfedea;
+  --ink: #10201e;
+  --text-2: #4d605d;
+  --accent: #0f6b63;
+  --accent-soft: #d6eeea;
+  --band-mid: #cfeae6;
+  --band-today: #0d3a36;
+  --band-ink: #0d3a36;
+  --band-text-2: #3f6460;
+  --band-line: rgb(13 58 54 / 0.1);
+  --band-heavy: #9a4705;
+  --segment-track: #e2efed;
+  --fill-from: #127068;
+  --fill-to: #127068;
+  --glow-rgb: 18 112 104;
+  --neon: #127068;
+  --field-focus: #94bfbb;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #127068;
+  --band-danger: #b42a24;
+}
+[data-palette='peach'] {
+  --ground: #fdf5f0;
+  --surface-2: #f6e8df;
+  --line: #f3e4db;
+  --ink: #2a1810;
+  --text-2: #6a554b;
+  --accent: #a8401a;
+  --accent-soft: #fbe3d6;
+  --band-mid: #fbdcc8;
+  --band-today: #4a1f0c;
+  --band-ink: #4a1f0c;
+  --band-text-2: #7a4f3a;
+  --band-line: rgb(74 31 12 / 0.1);
+  --band-heavy: #9a2e05;
+  --control-border: #86716a;
+  --segment-track: #f6e8df;
+  --fill-from: #b5461c;
+  --fill-to: #b5461c;
+  --glow-rgb: 181 70 28;
+  --neon: #b5461c;
+  --field-focus: #deac99;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #b5461c;
+  --band-danger: #b42a24;
+}
+[data-palette='cloud'] {
+  --ground: #f7f8fa;
+  --surface-2: #eef0f4;
+  --line: #eceef2;
+  --accent-soft: #e3e9f8;
+  --band-mid: #e6e9f0;
+  --band-today: #0f1729;
+  --band-ink: #0f1729;
+  --band-text-2: #4f5870;
+  --band-line: rgb(15 23 41 / 0.08);
+  --band-heavy: #9a4705;
+  --segment-track: #eef0f4;
+  --sel-fill: #132a6b;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #132a6b;
+  --band-danger: #b42a24;
+}
+[data-palette='dusty-blue'] {
+  --ground: #f1f3f6;
+  --surface-2: #e9ecf1;
+  --line: #e2e6ec;
+  --accent: #3b5a8c;
+  --accent-soft: #dfe6f1;
+  --band-mid: #4c6080;
+  --band-today: #f3f5fa;
+  --band-text-2: #e4eaf5;
+  --band-line: rgb(255 255 255 / 0.16);
+  --band-heavy: #ffe3a3;
+  --segment-track: #e9ecf1;
+  --fill-from: #3b5a8c;
+  --fill-to: #3b5a8c;
+  --sel-fill: #2c4570;
+  --glow-rgb: 59 90 140;
+  --neon: #3b5a8c;
+  --field-focus: #a7b5cb;
+  --band-danger: #ffd9d4;
+}
+[data-palette='dusty-rose'] {
+  --ground: #f7f2f3;
+  --surface-2: #f1e9eb;
+  --line: #ece2e4;
+  --ink: #2a1a1e;
+  --text-2: #665459;
+  --accent: #86455a;
+  --accent-soft: #f3e3e8;
+  --band-mid: #7e5160;
+  --band-today: #f3f5fa;
+  --band-text-2: #f6e2e8;
+  --band-line: rgb(255 255 255 / 0.16);
+  --band-heavy: #ffe7a6;
+  --control-border: #86767a;
+  --segment-track: #f1e9eb;
+  --fill-from: #86455a;
+  --fill-to: #86455a;
+  --sel-fill: #6a3646;
+  --glow-rgb: 134 69 90;
+  --neon: #86455a;
+  --field-focus: #c9abb5;
+  --band-danger: #ffd9d4;
+}
+[data-palette='black'] {
+  --ground: #000000;
+  --surface: #0e0e10;
+  --surface-2: #1b1b1f;
+  --line: #232327;
+  --card-border: rgb(255 255 255 / 0.09);
+  --ink: #eceff6;
+  --text-2: #a1a1aa;
+  --accent-soft: #172449;
+  --band-mid: #132a6b;
+  --control-border: #7d7d86;
+  --segment-track: #1b1b1f;
+  --toast-bg: #1b1b1f;
+}
+[data-palette='dim'] {
+  --ground: #15202b;
+  --surface: #1e2a38;
+  --surface-2: #283546;
+  --line: #2f3d4f;
+  --ink: #e8edf3;
+  --text-2: #adb8c6;
+  --accent-soft: #253a66;
+  --band-mid: #2a4594;
+  --band-today: #f3f5fa;
+  --band-text-2: #d0dbf5;
+  --control-border: #8794a6;
+  --segment-track: #283546;
+  --sel-fill: #3561e6;
+  --toast-bg: #283546;
+  --danger: #f48b84;
+}
+[data-palette='school-dark'] {
+  --ground: #000000;
+  --surface: #0e0e10;
+  --surface-2: #1b1b1f;
+  --line: #232327;
+  --card-border: rgb(255 255 255 / 0.09);
+  --ink: #eceff6;
+  --text-2: #a1a1aa;
+  --accent-soft: #172449;
+  --band-mid: #132a6b;
+  --control-border: #7d7d86;
+  --segment-track: #1b1b1f;
+  --sel-fill: #be2390;
+  --toast-bg: #1b1b1f;
+}
+[data-palette='navy'] {
+  --ground: #070b18;
+  --surface: #0f1528;
+  --surface-2: #18203a;
+  --line: #1c2440;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent-soft: #1a2a55;
+  --band-mid: #0b1a48;
+  --control-border: #7a84a3;
+  --segment-track: #18203a;
+  --toast-bg: #18203a;
+}
+[data-palette='midnight'] {
+  --ground: #070b18;
+  --surface: #0f1528;
+  --surface-2: #18203a;
+  --line: #1c2440;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent-soft: #1a2a55;
+  --band-mid: #1a3487;
+  --band-text-2: #c7d2f0;
+  --control-border: #7a84a3;
+  --segment-track: #18203a;
+  --sel-fill: #3d6cf0;
+  --toast-bg: #18203a;
+}
+[data-palette='royal-blue'] {
+  --ground: #0a0e1a;
+  --surface: #121829;
+  --surface-2: #1b2338;
+  --line: #20283f;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent-soft: #1a2a55;
+  --band-mid: #1f4fcc;
+  --band-today: #f3f5fa;
+  --band-text-2: #dbe4ff;
+  --band-line: rgb(255 255 255 / 0.18);
+  --band-heavy: #ffd48a;
+  --control-border: #7a84a3;
+  --segment-track: #1b2338;
+  --fill-from: #3d6cf0;
+  --fill-to: #3d6cf0;
+  --sel-fill: #ffffff;
+  --sel-fg: #1f4fcc;
+  --toast-bg: #1b2338;
+  --band-danger: #ffd9d4;
+}
+[data-palette='layers'] {
+  --ground: #04060c;
+  --surface: #151c31;
+  --surface-2: #1f2843;
+  --line: #252e4b;
+  --card-border: rgb(255 255 255 / 0.11);
+  --ink: #eceff6;
+  --text-2: #a9b1c6;
+  --accent-soft: #1a2a55;
+  --band-mid: #0f2466;
+  --control-border: #7a84a3;
+  --segment-track: #1f2843;
+  --toast-bg: #1f2843;
+  --shadow-band: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+[data-palette='island'] {
+  --ground: #070b18;
+  --surface: #0f1528;
+  --surface-2: #18203a;
+  --line: #1c2440;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent-soft: #1a2a55;
+  --band-mid: #e9eefb;
+  --band-today: #0f1729;
+  --band-ink: #0f1729;
+  --band-text-2: #4f5870;
+  --band-line: rgb(15 23 41 / 0.1);
+  --band-heavy: #9a4705;
+  --control-border: #7a84a3;
+  --segment-track: #18203a;
+  --toast-bg: #18203a;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #1f4fcc;
+  --band-danger: #b42a24;
+}
+[data-palette='charcoal'] {
+  --ground: #141210;
+  --surface: #1e1c19;
+  --surface-2: #292622;
+  --line: #2f2b27;
+  --ink: #f1ede7;
+  --text-2: #b3aca2;
+  --accent-soft: #1f2a4d;
+  --control-border: #8a8379;
+  --segment-track: #292622;
+  --toast-bg: #292622;
+}
+[data-palette='deep-navy'] {
+  --ground: #0b1736;
+  --surface: #080b14;
+  --surface-2: #141a2b;
+  --line: #1a2136;
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent-soft: #1a2a55;
+  --band-mid: #1d3a94;
+  --band-text-2: #c9d4f2;
+  --control-border: #7a84a3;
+  --segment-track: #141a2b;
+  --sel-fill: #3561e6;
+  --toast-bg: #141a2b;
+}
+[data-palette='nord'] {
+  --ground: #242933;
+  --surface: #2e3440;
+  --surface-2: #3b4252;
+  --line: #3b4252;
+  --card-border: rgb(255 255 255 / 0.06);
+  --ink: #eceff4;
+  --text-2: #c3cad7;
+  --accent: #88c0d0;
+  --accent-soft: #3b4a5e;
+  --band-mid: #3e5578;
+  --band-today: #f3f5fa;
+  --band-text-2: #d8e2f0;
+  --danger: #f2a39c;
+  --control-border: #8a93a6;
+  --segment-track: #3b4252;
+  --fill-from: #46638a;
+  --fill-to: #46638a;
+  --sel-fill: #4a6a94;
+  --glow-rgb: 136 192 208;
+  --neon: #88c0d0;
+  --field-focus: #648896;
+  --toast-bg: #3b4252;
+  --subject-blue: #a3bde6;
+  --subject-green: #a3d19a;
+  --subject-teal: #8fd0d6;
+  --subject-rust: #eaa985;
+  --switch-border: #8a93a6;
+  --field-border: #8a93a6;
+  --band-danger: #ffd9d4;
+}
+[data-palette='forest'] {
+  --ground: #08100d;
+  --surface: #101b17;
+  --surface-2: #18261f;
+  --line: #1d2c25;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent: #6fd1a8;
+  --accent-soft: #173a2c;
+  --band-mid: #134436;
+  --band-text-2: #b5d9c8;
+  --control-border: #7f9a8d;
+  --segment-track: #18261f;
+  --fill-from: #1e7a59;
+  --fill-to: #1e7a59;
+  --sel-fill: #1f7d5b;
+  --glow-rgb: 111 209 168;
+  --neon: #6fd1a8;
+  --field-focus: #49886e;
+  --toast-bg: #18261f;
+}
+[data-palette='indigo-night'] {
+  --ground: #0c0a18;
+  --surface: #151226;
+  --surface-2: #1f1b36;
+  --line: #241f3d;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent: #a5a1ff;
+  --accent-soft: #28225a;
+  --band-mid: #2a2172;
+  --band-text-2: #cfcaf7;
+  --control-border: #8a86a8;
+  --segment-track: #1f1b36;
+  --fill-from: #4f46e5;
+  --fill-to: #4f46e5;
+  --sel-fill: #5b52f0;
+  --glow-rgb: 165 161 255;
+  --neon: #a5a1ff;
+  --field-focus: #6b68a8;
+  --toast-bg: #1f1b36;
+}
+[data-palette='plum-night'] {
+  --ground: #110a14;
+  --surface: #1a1120;
+  --surface-2: #25192d;
+  --line: #2b1e34;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceff6;
+  --text-2: #a3abc0;
+  --accent: #f29ad0;
+  --accent-soft: #3e1f38;
+  --band-mid: #4a1d52;
+  --band-text-2: #e6c3ea;
+  --control-border: #94809b;
+  --segment-track: #25192d;
+  --fill-from: #a8206f;
+  --fill-to: #a8206f;
+  --sel-fill: #b0237f;
+  --glow-rgb: 242 154 208;
+  --neon: #f29ad0;
+  --field-focus: #9c638a;
+  --toast-bg: #25192d;
+}
+[data-palette='mocha'] {
+  --ground: #14100d;
+  --surface: #1e1814;
+  --surface-2: #2a221c;
+  --line: #30271f;
+  --ink: #f2ebe4;
+  --text-2: #b5a99c;
+  --accent: #e0a878;
+  --accent-soft: #3a2a1c;
+  --band-mid: #4a2e1c;
+  --band-text-2: #e4cdb8;
+  --control-border: #8f8174;
+  --segment-track: #2a221c;
+  --fill-from: #9a5426;
+  --fill-to: #9a5426;
+  --glow-rgb: 224 168 120;
+  --neon: #e0a878;
+  --field-focus: #926e50;
+  --toast-bg: #2a221c;
+}
+[data-palette='dusk'] {
+  --ground: #1a1822;
+  --surface: #23202d;
+  --surface-2: #2d2a3a;
+  --line: #332f41;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #ece9f3;
+  --text-2: #b0aac0;
+  --accent: #b9aef0;
+  --accent-soft: #3a3354;
+  --band-mid: #4a4166;
+  --band-today: #f3f5fa;
+  --band-text-2: #d9d2f0;
+  --control-border: #8e889e;
+  --segment-track: #2d2a3a;
+  --fill-from: #6c5cc4;
+  --fill-to: #6c5cc4;
+  --glow-rgb: 185 174 240;
+  --neon: #b9aef0;
+  --field-focus: #7d75a2;
+  --toast-bg: #2d2a3a;
+}
+[data-palette='fog'] {
+  --ground: #262a31;
+  --surface: #2f343c;
+  --surface-2: #393f48;
+  --line: #3d434d;
+  --card-border: rgb(255 255 255 / 0.06);
+  --ink: #e9ecf0;
+  --text-2: #bcc2cc;
+  --accent: #9fb8e6;
+  --accent-soft: #3a4659;
+  --band-mid: #4b5a73;
+  --band-today: #f3f5fa;
+  --band-text-2: #d8e0ee;
+  --band-heavy: #ffd99a;
+  --danger: #f0938a;
+  --control-border: #8c94a2;
+  --segment-track: #393f48;
+  --fill-from: #3f5f96;
+  --fill-to: #3f5f96;
+  --glow-rgb: 159 184 230;
+  --neon: #9fb8e6;
+  --field-focus: #7283a2;
+  --toast-bg: #393f48;
+  --subject-blue: #a3bde6;
+  --subject-green: #a3d19a;
+  --subject-teal: #8fd0d6;
+  --subject-rust: #eaa985;
+  --switch-border: #8c94a2;
+  --field-border: #8c94a2;
+  --band-danger: #ffd9d4;
+}
+[data-palette='moss'] {
+  --ground: #181b16;
+  --surface: #21251e;
+  --surface-2: #2b3027;
+  --line: #30362c;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #eceee6;
+  --text-2: #b3b8a8;
+  --accent: #b8d39a;
+  --accent-soft: #33402a;
+  --band-mid: #3d4a33;
+  --band-today: #f3f5fa;
+  --band-text-2: #d6e0c6;
+  --control-border: #8c917f;
+  --segment-track: #2b3027;
+  --fill-from: #4f733a;
+  --fill-to: #4f733a;
+  --glow-rgb: 184 211 154;
+  --neon: #b8d39a;
+  --field-focus: #7c8d68;
+  --toast-bg: #2b3027;
+}
+[data-palette='rosewood'] {
+  --ground: #1c1517;
+  --surface: #261d20;
+  --surface-2: #31262a;
+  --line: #372b2f;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #f3eaec;
+  --text-2: #c0adb2;
+  --accent: #f0a9bd;
+  --accent-soft: #45292f;
+  --band-mid: #5a3a43;
+  --band-text-2: #ecd2d9;
+  --control-border: #9a868b;
+  --segment-track: #31262a;
+  --fill-from: #9a3f5a;
+  --fill-to: #9a3f5a;
+  --glow-rgb: 240 169 189;
+  --neon: #f0a9bd;
+  --field-focus: #9f717e;
+  --toast-bg: #31262a;
+}
+[data-palette='pastel-night'] {
+  --ground: #15161d;
+  --surface: #1e1f28;
+  --surface-2: #282a35;
+  --line: #2d2f3b;
+  --card-border: rgb(255 255 255 / 0.07);
+  --ink: #ecedf3;
+  --text-2: #aeb0c0;
+  --accent: #a9bdf5;
+  --accent-soft: #2a3352;
+  --band-mid: #cdd8f3;
+  --band-today: #14213d;
+  --band-ink: #14213d;
+  --band-text-2: #46557a;
+  --band-line: rgb(20 33 61 / 0.12);
+  --band-heavy: #8a3f04;
+  --control-border: #868899;
+  --segment-track: #282a35;
+  --fill-from: #3a5fc8;
+  --fill-to: #3a5fc8;
+  --glow-rgb: 169 189 245;
+  --neon: #a9bdf5;
+  --field-focus: #717ea3;
+  --toast-bg: #282a35;
+  --band-control: rgb(15 23 41 / 0.06);
+  --band-control-border: rgb(15 23 41 / 0.14);
+  --band-control-strong: rgb(15 23 41 / 0.1);
+  --band-focus: #3a5fc8;
+  --band-danger: #8f1d18;
+}
+
+/*
+ * Derived tokens built from the tokens above. Declared on every themed element, not only :root, so
+ * a scoped `data-theme` / `data-palette` wrapper (theme previews, /dev/ui) recomputes them. Glow is
+ * subtle and only marks meaning: the primary action (+ button, primary buttons), what's selected
+ * (the day, a chip, a segment), a checked box, today, and focus. Never on cards, data or decoration.
+ */
+:root,
+[data-theme],
+[data-palette],
+.no-palette {
+  --border-strong: var(--control-border); /* control outlines */
+  --subject-neutral: var(--text-2);
+  --glow-selected:
+    0 6px 16px -8px rgb(var(--glow-rgb) / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.16);
+  --glow-chip: 0 4px 12px -6px rgb(var(--glow-rgb) / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --glow-fab: 0 10px 24px -10px rgb(var(--glow-rgb) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --glow-check: 0 2px 8px -2px rgb(var(--glow-rgb) / 0.45);
+  --glow-focus: 0 0 0 3px rgb(var(--glow-rgb) / 0.14);
+  --field-ring: 0 0 0 3px rgb(var(--glow-rgb) / 0.16);
+  --today-halo: 0 0 0 2px rgb(255 79 196 / 0.16), 0 0 6px rgb(255 79 196 / 0.5);
+}
+[data-theme='dark'] {
+  --glow-fab: 0 10px 24px -10px rgb(var(--glow-rgb) / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+/* Tailwind utilities map onto the tokens; the default palette, radii and sizes are removed. */
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-card-border: var(--card-border);
+  --color-ink: var(--ink);
+  --color-text-2: var(--text-2);
+  --color-field-border: var(--field-border);
+  --color-control-border: var(--control-border);
+  --color-border-strong: var(--border-strong);
+  --color-segment-track: var(--segment-track);
+  --color-warn: var(--warn);
+  --color-big-bg: var(--big-bg);
+  --color-big-fg: var(--big-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-sel-fill: var(--sel-fill);
+  --color-sel-fg: var(--sel-fg);
+  --color-neon: var(--neon);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-pink-dot: var(--pink-dot);
+  --color-pink-logo: var(--pink-logo);
+  --color-band-ink: var(--band-ink);
+  --color-band-text-2: var(--band-text-2);
+  --color-band-line: var(--band-line);
+  --color-band-control: var(--band-control);
+  --color-band-control-border: var(--band-control-border);
+  --color-band-heavy: var(--band-heavy);
+  --color-band-today: var(--band-today);
+  --color-band-control-strong: var(--band-control-strong);
+  --color-band-focus: var(--band-focus);
+  --color-band-danger: var(--band-danger);
+  --color-toast-bg: var(--toast-bg);
+  --color-toast-fg: var(--toast-fg);
+  --color-scrim: var(--scrim);
+  --color-subject-blue: var(--subject-blue);
+  --color-subject-teal: var(--subject-teal);
+  --color-subject-green: var(--subject-green);
+  --color-subject-ochre: var(--subject-ochre);
+  --color-subject-rust: var(--subject-rust);
+  --color-subject-wine: var(--subject-wine);
+  --color-subject-violet: var(--subject-violet);
+  --color-subject-olive: var(--subject-olive);
+  --color-subject-pine: var(--subject-pine);
+  --color-subject-plum: var(--subject-plum);
+  --color-subject-neutral: var(--subject-neutral);
+
+  --font-*: initial;
+  --font-sans: var(--font-plex), var(--font-plex-thai), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-*: initial;
+  --shadow-card: var(--shadow-card);
+  --shadow-card-sm: var(--shadow-card-sm);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-float: var(--shadow-float);
+  --shadow-nav: var(--shadow-nav);
+  --shadow-band: var(--shadow-band);
+  --shadow-glow-selected: var(--glow-selected);
+  --shadow-glow-chip: var(--glow-chip);
+  --shadow-glow-fab: var(--glow-fab);
+  --shadow-glow-check: var(--glow-check);
+  --shadow-glow-focus: var(--glow-focus);
+  --shadow-field-ring: var(--field-ring);
+  --shadow-today: var(--today-halo);
+  /* Code cells: the caret cell and a found code. */
+  --shadow-glow-cell: 0 0 0 3px rgb(138 168 255 / 0.2), 0 0 12px rgb(110 151 255 / 0.35);
+  --shadow-glow-cell-soft: 0 0 12px rgb(110 151 255 / 0.25);
+  --animate-shake: shake 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Motion easing for enters; exits use src/lib/motion.ts. */
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Filled controls (the solid school blue) and the navy band: flat colors, no gradients. */
+@utility bg-accent-fill {
+  background-color: var(--fill-to);
+}
+@utility bg-band {
+  background-color: var(--band-mid);
+}
+
+/* The workload meter at 5: one bright band
+   sweeps across all five blocks every 1.6s, drawn as one gradient twice the bar's width (--bw) and
+   offset by each block's left (--x) so it crosses the gaps as one light; a soft blue glow breathes
+   under the blocks. --bw and --x are measured by the picker (ItemForm). Reduced motion: still blue. */
+.effort-max .effort-block {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0 34%,
+    rgb(255 255 255 / 0.35) 42%,
+    rgb(255 255 255 / 0.9) 50%,
+    rgb(255 255 255 / 0.35) 58%,
+    transparent 66% 100%
+  );
+  background-size: var(--bw, 600px) 100%;
+  background-repeat: no-repeat;
+  animation: effort-shine 1.6s infinite;
+}
+@keyframes effort-shine {
+  0% {
+    background-position-x: calc(var(--bw, 600px) * -0.675 - var(--x, 0px));
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  47%,
+  100% {
+    background-position-x: calc(var(--bw, 600px) * 0.175 - var(--x, 0px));
+  }
+}
+/* The glow covers the blocks' row only: 8px of top padding, 26px of gap and numbers below. */
+.effort::before {
+  content: '';
+  position: absolute;
+  inset: 8px -2px 26px;
+  border-radius: var(--radius-card);
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 18px 4px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.effort-max::before {
+  animation: effort-glow 1.6s ease-in-out infinite;
+}
+@keyframes effort-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .effort-max .effort-block,
+  .effort-max::before {
+    animation: none;
+  }
+  .effort-max .effort-block {
+    background-image: none;
+  }
+}
+
+/* A 44px tap area around a smaller control, without changing how it looks. */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@theme {
+  /* Radius by element. rounded-full: badges, avatars, switches, the FAB. */
+  --radius-*: initial;
+  --radius-check: 7px;
+  --radius-chip: 11px; /* chips and small buttons */
+  --radius-field: 12px; /* inputs, the selected-day block */
+  --radius-row: 14px; /* primary buttons, the notice row */
+  --radius-card: 16px; /* cards and tiles */
+  --radius-panel: 20px; /* desktop band card and docked panels */
+  --radius-sheet: 24px; /* sheet top corners, the content sheet over the band */
+
+  /* Type scale. Nothing below 13px; :lang(th) bumps below. Not inline, so :lang can override. */
+  --text-*: initial;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-lead: 18px;
+  --text-lead--line-height: 26px;
+  /* Headings tighten slightly as they grow; :lang(th) below resets it (Thai is never tracked). */
+  --text-h3: 20px;
+  --text-h3--line-height: 28px;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h2: 24px;
+  --text-h2--line-height: 32px;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h1: 30px;
+  --text-h1--line-height: 38px;
+  --text-h1--letter-spacing: -0.02em;
+  /* Band numerals: 30/300 on phones, 38–46/300 on desktop. */
+  --text-numeral: 30px;
+  --text-numeral--line-height: 30px;
+  --text-numeral-lg: 40px;
+  --text-numeral-lg--line-height: 44px;
+}
+
+/* Thai: bigger small sizes and taller lines so tone marks never clip. */
+:lang(th) {
+  --text-caption: 14px;
+  --text-caption--line-height: 22px;
+  --text-small: 15px;
+  --text-small--line-height: 24px;
+  --text-body--line-height: 1.7;
+  --text-lead--line-height: 1.7;
+  --text-h3--line-height: 1.4;
+  --text-h2--line-height: 1.4;
+  --text-h1--line-height: 1.4;
+  letter-spacing: normal;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Keyboard focus and "scroll to day" never land under sticky bars (WCAG 2.4.11). */
+    scroll-padding-top: calc(var(--header-h) + var(--filter-h) + 8px);
+    scroll-padding-bottom: calc(var(--nav-h) + 88px); /* nav + FAB + 16px */
+    /* Browser surfaces from the palette: native controls (date and
+       time pickers), the caret, and one underline offset for every link. */
+    accent-color: var(--accent);
+    caret-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 1; /* tabular numerals everywhere */
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    word-break: normal; /* rely on the browser's Thai word breaking; never break-all */
+  }
+
+  /* Form controls ≥ 16px so iOS Safari doesn't zoom. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  /* The same, when `reduce-motion` is set on <html>. */
+  .reduce-motion *,
+  .reduce-motion *::before,
+  .reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Theme changes cross-fade the whole page (View Transitions, ~250 ms). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-height: 740px) and (max-width: 1023px) {
+  :root {
+    --nav-h: calc(72px + max(12px, env(safe-area-inset-bottom)));
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nav-h: 0px;
+  }
+}
+
+/* Sheets (native <dialog>): bottom sheet on phones, centered dialog from 768 px. */
+dialog.sheet {
+  /* Pinned to the bottom and as tall as its content. The UA's fit-content height between top and
+     bottom left the body one row tall on iPhone. */
+  inset-block: auto 0;
+  height: auto;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 95dvh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  /* Cards and fields float on the ground inside sheets, like the page (ItemPhone, FormPhone). */
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: var(--shadow-modal);
+  /* It takes focus when it opens (Sheet.tsx); the controls inside show focus, not the panel. */
+  outline: none;
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+/* The sheet itself moves with Framer Motion (Sheet.tsx); the scrim fades here. */
+dialog.sheet::backdrop {
+  background: var(--scrim);
+  animation: fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+dialog.sheet[data-closing]::backdrop {
+  animation: fade-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (min-width: 768px) {
+  dialog.sheet {
+    inset-block: 0;
+    height: fit-content;
+    margin: auto;
+    max-width: 30rem;
+    max-height: 85dvh;
+    border-radius: var(--radius-sheet);
+  }
+  dialog.sheet-lg {
+    max-width: 36rem;
+  }
+}
+
+/* Dev Tool: a full-height sheet on phones, a 360px panel under the wrench on desktop; no
+   scrim there so the page stays visible while simulating. */
+dialog.sheet-dev {
+  height: 95dvh;
+}
+@media (min-width: 1024px) {
+  dialog.sheet-dev {
+    margin: 16px 16px auto auto;
+    max-width: 360px;
+    height: auto;
+    max-height: calc(100dvh - 32px);
+  }
+  dialog.sheet-dev::backdrop {
+    background: transparent;
+  }
+}
+
+/* An invalid class code gets one 6px shake; reduced motion keeps only the red. */
+@keyframes shake {
+  33% {
+    transform: translateX(-6px);
+  }
+  66% {
+    transform: translateX(6px);
+  }
+}
+
+/* Ticking a box blooms a soft ring out once (transform + opacity); reduced motion: none. */
+.checkoff-pulse {
+  animation: checkoff-pulse 420ms ease-out;
+}
+@keyframes checkoff-pulse {
+  from {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* A realtime arrival's background flashes accent-soft once (opacity only). */
+.arrive-flash {
+  opacity: 0;
+  animation: arrive-flash 900ms ease-out;
+}
+@keyframes arrive-flash {
+  from {
+    opacity: 1;
+  }
+}
+
+/* Route change cross-fades the content under the band; the shell never animates. */
+.route-in {
+  animation: fade-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Skeleton shimmer, a soft light moving across (1.4 s loop); static under reduced motion. */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+[data-theme='dark'] .shimmer::after,
+.bg-band .shimmer::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* The caret cell's glow breathes slowly while the field waits for input. */
+.caret-glow {
+  animation: caret-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes caret-glow {
+  from {
+    opacity: 0.45;
+  }
+}
+
+/* Teacher overview: after an Items/Students switch the new rows pop in (.96 to 1 and a fade, 30 ms
+   apart by the row's --i). */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-pop :is(li, tbody tr) {
+    animation: tab-pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+  }
+}
+@keyframes tab-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after {
+    display: none;
+  }
+  .checkoff-pulse,
+  .caret-glow {
+    animation: none;
+  }
+}
+.reduce-motion .shimmer::after {
+  display: none;
+}
+.reduce-motion :is(.checkoff-pulse, .caret-glow, .tab-pop li, .tab-pop tbody tr) {
+  animation: none;
+}
+
+/* App pages: the plain ground. */
+.app-ground {
+  background: var(--ground);
+}
+
+/* ── Front page ── */
+/* The hero plays in CSS from first paint, so the LCP headline never waits for the GSAP
+   chunk. Only with JS on (`js-motion`, set by the inline script in layout.tsx) and full motion;
+   otherwise it is simply there. The English headline is static (it's the LCP); Thai fades up. */
+@media (prefers-reduced-motion: no-preference) {
+  .js-motion .hero-fade {
+    animation: rise-16 600ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  }
+  .js-motion .hero-after {
+    animation: rise-16 500ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+    animation-delay: var(--d);
+  }
+  .js-motion .hero-desktop-in {
+    animation: desk-in 900ms cubic-bezier(0.215, 0.61, 0.355, 1) 100ms both;
+  }
+  /* Transform only: the phone shot is the mobile LCP image, so it is never transparent. */
+  .js-motion .hero-phone-in {
+    animation: phone-in 800ms cubic-bezier(0.215, 0.61, 0.355, 1) 150ms both;
+  }
+  .js-motion .hero-glow {
+    animation: glow-in 1200ms ease-out 300ms both;
+  }
+}
+@keyframes rise-16 {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes desk-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(40px) rotateX(8deg);
+  }
+}
+@keyframes phone-in {
+  from {
+    transform: translateY(32px);
+  }
+}
+@keyframes glow-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* The hero's one glow: a soft blue light behind the product screenshot (a spotlight on the app,
+   not decoration elsewhere). */
+.hero-glow {
+  position: absolute;
+  inset: -12% -8%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgb(110 151 255 / 0.42),
+    rgb(110 151 255 / 0.14) 55%,
+    transparent
+  );
+}
+
+/* Gradient Waves (HeroMotion.tsx): the hero's WebGL waves, or their still, fade in over the band
+   once drawn, dimmed so they read as depth, not decoration. Reduced motion: no fade. */
+.hero-waves {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-waves canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+.hero-waves[data-live] canvas {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-waves canvas {
+    transition: none;
+  }
+}
+
+/* The hero's bottom blends into the page: an eased fade from the navy (and its waves) into a soft
+   accent wash, which the page continues and lets go of over 900px. A straight ramp leaves a crease
+   where it stops, so the fade eases. The faint dot grid (DotField.tsx) fades in below the blend
+   and out down the page. */
+.hero-fade-out {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 18rem;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--landing-wash) 8%, transparent) 20%,
+    color-mix(in srgb, var(--landing-wash) 28%, transparent) 40%,
+    color-mix(in srgb, var(--landing-wash) 58%, transparent) 60%,
+    color-mix(in srgb, var(--landing-wash) 84%, transparent) 78%,
+    color-mix(in srgb, var(--landing-wash) 97%, transparent) 92%,
+    var(--landing-wash)
+  );
+}
+.landing {
+  --landing-wash: color-mix(in srgb, var(--accent-soft) 60%, var(--ground));
+}
+.landing-ground {
+  position: relative;
+  isolation: isolate;
+  background: var(--ground);
+}
+.landing-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--landing-wash), transparent 900px);
+}
+.landing-dots {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 80px,
+    black 480px,
+    rgb(0 0 0 / 0.3) 60%,
+    rgb(0 0 0 / 0.12)
+  );
+  opacity: 0.55;
+}
+
+/* The two most important buttons (the hero's "Join your class", the final CTA's): one light sweep
+   after they appear (the hero after its entrance; the CTA once it scrolls in, motionScript.ts), and
+   again on hover with a mouse. Plain CSS, no loop; none under reduced motion. */
+.shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.shine::before,
+.shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.4) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js-motion .shine-hero::before {
+    animation: shine 1000ms cubic-bezier(0.4, 0, 0.2, 1) 1100ms both;
+  }
+  .shine-play::before {
+    animation: shine 1000ms cubic-bezier(0.4, 0, 0.2, 1) 500ms both;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .shine:hover::after {
+      animation: shine 800ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+}
+@keyframes shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+/* How it works: the frame under each step fades the screenshot out at its bottom edge. */
+.step-frame::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--surface-2));
+}
+
+/* The FAQ (components/motion/vendor/MotionAccordion.tsx): the card settles from .985 to 1 as
+   it opens, the plus turns into a minus, the answer's text rises 8px. Reduced motion: the fade. */
+@media (prefers-reduced-motion: no-preference) {
+  .faq-card {
+    transform: scale(0.985);
+    transition: transform 320ms var(--ease-enter);
+  }
+  .faq-card[open] {
+    transform: none;
+  }
+  .faq-icon {
+    transition: transform 320ms var(--ease-enter);
+  }
+  .faq-card[open] .faq-icon {
+    transform: rotate(180deg);
+  }
+  .faq-card[open] .faq-answer {
+    animation: faq-rise 320ms var(--ease-enter);
+  }
+  .reduce-motion .faq-card,
+  .reduce-motion .faq-card[open] .faq-answer {
+    transform: none;
+    animation: none;
+  }
+}
+@keyframes faq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.faq-plus {
+  transform-origin: center;
+  transition:
+    transform 200ms var(--ease-enter),
+    opacity 200ms var(--ease-enter);
+}
+.faq-card[open] .faq-plus {
+  transform: scaleY(0);
+  opacity: 0;
+}
+
+/* FAQ answers open with a short height animation where the browser can (interpolate-size and
+   ::details-content); elsewhere they simply appear. */
+@supports (interpolate-size: allow-keywords) {
+  [data-motion='faq'] {
+    interpolate-size: allow-keywords;
+  }
+  [data-motion='faq'] details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 140ms cubic-bezier(0.4, 0, 1, 1),
+      content-visibility 140ms allow-discrete;
+  }
+  [data-motion='faq'] details[open]::details-content {
+    block-size: auto;
+    transition:
+      block-size 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      content-visibility 200ms allow-discrete;
+  }
+}
+
+/*
+ * Native dropdowns (admin roles, the Planner's length, reminder times…) draw the app's own chevron
+ * instead of the browser's, so they match the other fields.
+ * Unlayered on purpose: it beats a field's px-3, leaving room for the chevron. The stroke is
+ * --text-2 for each theme (a data URI can't read a CSS variable).
+ */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f5870' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px;
+}
+[data-theme='dark'] select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3abc0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
+}

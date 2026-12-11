@@ -1,0 +1,73 @@
+# All checks, on pull requests into main.
+name: checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run i18n:check
+      - run: npm run build
+
+  # One job per Playwright project, in parallel, to stay within the timeout.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile-375-en, mobile-375-th, desktop-1440-en, desktop-1440-th]
+    name: e2e (${{ matrix.project }})
+    # The image ships Chromium and its system libraries. Keep the tag equal to @playwright/test's version.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      npm_config_yes: true # npx fetches the Supabase CLI without asking
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Only what the tests use: Postgres, auth, the Data API and realtime.
+      - run: npx supabase start -x studio,imgproxy,mailpit,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - run: npm run db:test
+      # The stack's secret key (Supabase's shared local default) for the tests that use the admin client.
+      - run: |
+          key=$({ npx supabase status -o env || npx supabase status --env; } 2>/dev/null | sed -n 's/^SECRET_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')
+          test -n "$key"
+          echo "SUPABASE_TEST_SECRET_KEY=$key" >> "$GITHUB_ENV"
+      - run: npm run db:test:app

@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:3200",
+      "localStorage": [
+        {
+          "name": "myskhw:v1",
+          "value": "{\"state\":{\"session\":{\"userId\":\"u-alex\",\"provider\":\"google\"}},\"version\":7}"
+        }
+      ]
+    }
+  ]
+}
