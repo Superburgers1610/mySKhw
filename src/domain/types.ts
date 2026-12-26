@@ -147,6 +147,8 @@ export interface TimetableSettings {
   includeSunday: boolean;
   /** Which period is lunch on each day (it differs between days); a day without one has no entry. */
   lunch?: Partial<Record<DayOfWeek, number>>;
+  /** Dates (`yyyy-MM-dd`) with 40-minute periods, such as event days. */
+  shortDays?: string[];
 }
 
 /** A staff member asked to co-teach a class with its code; the class owner approves it. */

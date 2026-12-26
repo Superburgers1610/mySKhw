@@ -7,15 +7,21 @@ import { useShallow } from 'zustand/react/shallow';
 import { dayKey } from '@/domain/dates';
 import { idOf, isCompletedItem } from '@/domain/feed';
 import {
+  bellsOn,
+  canShorten,
   type ClassTimetable,
   currentPeriod,
   dayRows,
   dowOf,
   type DayRow,
+  isShortDay,
   MAX_PERIOD,
+  MAX_SHORT_DAYS,
   nextBell,
   schoolDays,
   schoolWeek,
+  SHORT_SLOT,
+  SLOT,
   validateBells,
   withBells,
   withSlot,
@@ -37,6 +43,7 @@ import { useNow } from '@/hooks/useNow';
 import { useCan } from '@/hooks/useRole';
 import { useToggleItem } from '@/hooks/useToggleItem';
 import { FeedRow } from '@/components/hub/FeedRow';
+import { DateInput } from '@/components/item/DateInput';
 import { CloseIcon, PlusIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -163,6 +170,7 @@ export function TimetableDays({
 type Editing =
   | { kind: 'slot'; dow: DayOfWeek; key: string; period: number }
   | { kind: 'bells' }
+  | { kind: 'short' }
   /** A period's due work, when there's more than one item. */
   | { kind: 'due'; key: string; period: number; subjectId: string }
   | null;
@@ -185,7 +193,7 @@ export function Timetable({
   onOpen: (item: FeedItem) => void;
 }) {
   const t = useTranslations('schedule');
-  const { date } = useFormat();
+  const { date, locale } = useFormat();
   const classId = useTimetableClass();
   const classes = useAppStore(useShallow(selectMyClasses));
   const setActiveClass = useAppStore((s) => s.setActiveClass);
@@ -194,6 +202,7 @@ export function Timetable({
   const classSubjects = useMemo(() => subjectsOf(subjects, classId), [subjects, classId]);
   const saveSlot = useAppStore((s) => s.saveSlot);
   const saveBells = useAppStore((s) => s.saveBells);
+  const saveShortDays = useAppStore((s) => s.saveShortDays);
   const toast = useToasts((s) => s.push);
   const saved = (undo: RealtimeEvent | null) => undo && toast({ message: t('saved'), undo });
   const [editMode, setEditMode] = useState(false);
@@ -206,21 +215,33 @@ export function Timetable({
     if (items.length === 1) onOpen(items[0]!);
     else setEditing({ kind: 'due', key, period, subjectId });
   };
-  const nowPeriod = currentPeriod(bells, now);
+  const nowPeriod = currentPeriod(bellsOn(bells, today, settings), now);
   // This week's dates: only to find today and this week's due work.
   const week = schoolWeek(today, schoolDays(settings));
   // Weekends that aren't school days (or another class's week) fall back to its first day.
   const shown = day && (week.includes(day) ? day : week[0]!);
 
   if (!classId) return null;
+  const shortDays = (shown ? [shown] : week).filter((key) => isShortDay(bells, key, settings));
+  // Narrower padding on phones, so the three buttons share one row at 375px.
+  const tight = 'max-sm:px-3.5';
   const header = canEdit && (
     <div className="mb-2 flex min-h-11 flex-wrap items-center justify-end gap-2">
+      {editMode && canShorten(bells) && (
+        <Button variant="card" className={tight} onClick={() => setEditing({ kind: 'short' })}>
+          {t('short.open')}
+        </Button>
+      )}
       {editMode && (
-        <Button variant="card" onClick={() => setEditing({ kind: 'bells' })}>
+        <Button variant="card" className={tight} onClick={() => setEditing({ kind: 'bells' })}>
           {t('bells.open')}
         </Button>
       )}
-      <Button variant={editMode ? 'primary' : 'card'} onClick={() => setEditMode((e) => !e)}>
+      <Button
+        variant={editMode ? 'primary' : 'card'}
+        className={tight}
+        onClick={() => setEditMode((e) => !e)}
+      >
         {editMode ? t('doneEditing') : t('edit')}
       </Button>
     </div>
@@ -243,6 +264,16 @@ export function Timetable({
       )}
       {header}
       {editMode && <p className="mx-0.5 mb-2 text-small text-text-2">{t('editHint')}</p>}
+      {shortDays.length > 0 && (
+        <p className="mx-0.5 mb-2 text-small font-medium">
+          {t('short.note', {
+            n: SHORT_SLOT,
+            dates: new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+              shortDays.map((key) => date(`${key}T12:00:00`, 'weekdayDate')),
+            ),
+          })}
+        </p>
+      )}
       {bells.length === 0 ? (
         <p className="rounded-card border border-card-border bg-surface px-4 py-5 text-body text-text-2 shadow-card">
           {t('noTimetable')}
@@ -250,7 +281,12 @@ export function Timetable({
       ) : shown ? (
         <DayList
           key={shown}
-          rows={dayRows(bells, slots, dowOf(shown), settings?.lunch?.[dowOf(shown)])}
+          rows={dayRows(
+            bellsOn(bells, shown, settings),
+            slots,
+            dowOf(shown),
+            settings?.lunch?.[dowOf(shown)],
+          )}
           subjects={subjects}
           due={(subjectId) => dueAt(shown, subjectId)}
           nowPeriod={shown === today ? nowPeriod : null}
@@ -272,6 +308,11 @@ export function Timetable({
           due={dueAt}
           nowPeriod={nowPeriod}
           lunch={settings?.lunch}
+          startOn={(key, period) =>
+            shortDays.includes(key)
+              ? bellsOn(bells, key, settings).find((b) => b.periodNumber === period)?.start
+              : undefined
+          }
           editMode={editMode}
           onEdit={(key, period) => setEditing({ kind: 'slot', dow: dowOf(key), key, period })}
           onDue={openDue}
@@ -328,6 +369,14 @@ export function Timetable({
           bells={bells}
           weekend={weekendOf(settings)}
           onSave={(b, w) => saved(saveBells(classId, b, w))}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing?.kind === 'short' && (
+        <ShortDaysSheet
+          today={today}
+          settings={settings}
+          onSave={(days) => saved(saveShortDays(classId, days))}
           onClose={() => setEditing(null)}
         />
       )}
@@ -652,6 +701,7 @@ function WeekTable({
   due,
   nowPeriod,
   lunch,
+  startOn,
   editMode,
   onEdit,
   onDue,
@@ -664,6 +714,8 @@ function WeekTable({
   due: (key: string, subjectId: string) => FeedItem[];
   nowPeriod: number | null;
   lunch?: Partial<Record<DayOfWeek, number>>;
+  /** A period's own start on a short day, shown in its cell; undefined when the header's is right. */
+  startOn?: (key: string, period: number) => string | undefined;
   editMode: boolean;
   onEdit: (key: string, period: number) => void;
   onDue: (key: string, period: number, subjectId: string) => void;
@@ -827,10 +879,20 @@ function WeekTable({
                   const subject = slot ? subjects[slot.subjectId] : undefined;
                   const n = slot ? due(key, slot.subjectId).length : 0;
                   const isNow = isToday && period === nowPeriod;
+                  const own = startOn?.(key, period);
+                  const time = own && (
+                    <span className="block shrink-0 text-caption leading-4 font-normal text-text-2 tabular-nums">
+                      {start(own)}
+                    </span>
+                  );
                   const inner = isLunch ? (
-                    <span className="block text-caption font-medium text-text-2">{t('lunch')}</span>
+                    <span className="block text-caption font-medium text-text-2">
+                      {time}
+                      {t('lunch')}
+                    </span>
                   ) : compact ? (
                     <span className="flex h-full grow flex-col">
+                      {time}
                       <span
                         className={cx(
                           'line-clamp-2 shrink-0 text-caption leading-4 font-medium break-words hyphens-auto',
@@ -856,6 +918,7 @@ function WeekTable({
                     </span>
                   ) : (
                     <span className="flex h-full grow flex-col">
+                      {time}
                       <span
                         className={cx(
                           'line-clamp-2 shrink-0 text-body font-medium break-words',
@@ -1003,6 +1066,81 @@ function SlotSheet({
           />
         </label>
       </div>
+    </Sheet>
+  );
+}
+
+/** The dates with short periods: add one, or take one off the list. Each change saves at once. */
+function ShortDaysSheet({
+  today,
+  settings,
+  onSave,
+  onClose,
+}: {
+  today: string;
+  settings?: TimetableSettings;
+  onSave: (days: string[]) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations('schedule');
+  const { date } = useFormat();
+  // Past days aren't listed, but they're kept: this week's timetable and the Calendar still show them.
+  const all = settings?.shortDays ?? [];
+  const days = all.filter((d) => d >= today);
+  const school = schoolDays(settings);
+  const [picked, setPicked] = useState(
+    () => schoolWeek(today, school).find((d) => d >= today && !days.includes(d)) ?? today,
+  );
+  const noSchool = !!picked && !school.includes(dowOf(picked));
+  const canAdd =
+    picked >= today && !noSchool && !days.includes(picked) && days.length < MAX_SHORT_DAYS;
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={t('short.open')}
+      footer={
+        <Button
+          size="lg"
+          block
+          disabled={!canAdd}
+          onClick={() => onSave([...all, picked].sort().slice(-MAX_SHORT_DAYS))}
+        >
+          {t('short.add')}
+        </Button>
+      }
+    >
+      <p className="text-body text-text-2">{t('short.hint', { from: SLOT, to: SHORT_SLOT })}</p>
+      <label className="mt-4 flex flex-col gap-1.5 text-small font-medium">
+        {t('short.date')}
+        <DateInput
+          value={picked}
+          min={today}
+          onChange={(e) => setPicked(e.target.value)}
+          className="font-normal"
+        />
+      </label>
+      {noSchool && <p className="mt-1.5 text-small text-text-2">{t('short.noSchool')}</p>}
+      {days.length > 0 && (
+        <ul className="mt-4 divide-y divide-line rounded-card border border-card-border bg-surface shadow-card">
+          {days.map((d) => {
+            const name = date(`${d}T12:00:00`, 'fullDate');
+            return (
+              <li key={d} className="flex items-center gap-2 py-1 pr-1 pl-4">
+                <span className="min-w-0 flex-1 text-body">{name}</span>
+                <button
+                  type="button"
+                  onClick={() => onSave(all.filter((x) => x !== d))}
+                  aria-label={t('short.remove', { date: name })}
+                  className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-field text-text-2 active:bg-surface-2"
+                >
+                  <CloseIcon size={18} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Sheet>
   );
 }

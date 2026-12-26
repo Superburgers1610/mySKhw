@@ -125,7 +125,8 @@
     "empty": "No notices right now.",
     "openLabel": "Open notices ({count}). Newest: {title}",
     "withContext": "<b>{title}</b>, {context}",
-    "edit": "Edit notice: {title}"
+    "edit": "Edit notice: {title}",
+    "deleteBody": "It disappears for everyone in the class."
   },
   "toast": {
     "region": "Notifications",
@@ -137,6 +138,7 @@
     "taskSaved": "Changes saved",
     "taskDeleted": "Task deleted",
     "itemDeleted": "Item deleted",
+    "noticeDeleted": "Notice deleted",
     "overrideSet": "Your due date is set",
     "overrideRemoved": "Your due date is removed",
     "posted": "Posted to {subject}",
@@ -575,6 +577,15 @@
       "save": "Save",
       "endBeforeStart": "It ends before it starts.",
       "overlap": "It overlaps the period before."
+    },
+    "short": {
+      "open": "Short periods",
+      "hint": "On the days you add, {from}-minute periods run {to} minutes. Other days stay the same.",
+      "date": "Event day",
+      "noSchool": "There are no classes on that day.",
+      "add": "Add this day",
+      "remove": "Remove {date}",
+      "note": "Short periods ({n} min): {dates}"
     },
     "plan": "Plan",
     "planWith": "Plan · {length}",

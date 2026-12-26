@@ -97,7 +97,7 @@ export function WorkloadStrip({
     <section aria-label={t('label')} className="mt-2 tall:mt-4 lg:mt-0">
       {/* A weekend: why Monday comes first, and which dates these are. */}
       {startsNextWeek && days.length > 0 && (
-        <p className="flex justify-between gap-3 pb-2 text-caption text-band-text-2">
+        <p className="flex justify-between gap-3 pb-2 text-caption text-band-text-2 lg:pt-4">
           <span className="font-semibold text-band-ink">{t('nextWeek')}</span>
           <span>
             {t('range', {

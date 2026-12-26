@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bellsOn,
   currentPeriod,
   dayRows,
+  isShortDay,
   itemsByDay,
   monthGrid,
   nextBell,
@@ -121,6 +123,27 @@ describe("a day's periods", () => {
       bell(10, '16:00', '16:50'),
     );
     expect(nextBell([bell(10, '16:00', '16:50')], 'c1')).toBeNull();
+  });
+
+  it('runs 40-minute periods on short days only, keeping breaks and other lengths', () => {
+    // A 20-minute homeroom, two periods, an hour's break, one more period.
+    const bells = [
+      bell(1, '08:10', '08:30'),
+      bell(2, '08:30', '09:20'),
+      bell(3, '09:20', '10:10'),
+      bell(4, '11:10', '12:00'),
+    ];
+    const settings = { shortDays: ['2026-09-25'] };
+    expect(bellsOn(bells, '2026-09-25', settings)).toEqual([
+      bell(1, '08:10', '08:30'),
+      bell(2, '08:30', '09:10'),
+      bell(3, '09:10', '09:50'),
+      bell(4, '10:50', '11:30'),
+    ]);
+    expect(bellsOn(bells, '2026-09-26', settings)).toBe(bells);
+    expect(bellsOn(bells, '2026-09-25')).toBe(bells);
+    // Nothing to shorten: not a short day, whatever the list says.
+    expect(isShortDay(bells.slice(0, 1), '2026-09-25', settings)).toBe(false);
   });
 
   it("marks the day's lunch period, which differs between days", () => {

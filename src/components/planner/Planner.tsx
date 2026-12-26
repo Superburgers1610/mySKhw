@@ -29,7 +29,7 @@ import {
   trayFor,
   type TrayEntry,
 } from '@/domain/planner';
-import { clockOf, dowOf, schoolSpan } from '@/domain/schedule';
+import { bellsOn, clockOf, dowOf, schoolSpan } from '@/domain/schedule';
 import type { FeedItem } from '@/domain/types';
 import { useFeedItems } from '@/hooks/useFeed';
 import { useFormat } from '@/hooks/useFormat';
@@ -118,7 +118,7 @@ function PlannerBody() {
 
   const classId = useTimetableClass();
   const { bells, settings } = useTimetableData(classId);
-  const school = schoolSpan(bells, dowOf(day), settings);
+  const school = schoolSpan(bellsOn(bells, day, settings), dowOf(day), settings);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const from = planFrom(day, today, nowMin, school);
 

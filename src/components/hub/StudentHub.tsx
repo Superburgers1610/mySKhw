@@ -306,8 +306,10 @@ function Hub({ now }: { now: Date }) {
       }
       // Today's plan: in the band, so the feed doesn't move; from 1280px the right column lists it
       // instead.
+      // xl:contents: left empty there, the wrapper would still take the row's gap and push "+ New"
+      // off the edge.
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 xl:contents">
           <span className="contents xl:hidden">
             <TodayPlanButton items={items} now={now} />
           </span>

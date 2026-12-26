@@ -3,7 +3,7 @@
 -- Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 -- ---------- helpers (as in privacy.test.sql) ----------
 create temp table ids (email text primary key, id uuid);
@@ -61,6 +61,10 @@ select throws_ok(
 select throws_ok(
   $$ update timetable_settings set lunch = '[1, 2, 3]' where class_id = (select class_id from t) $$,
   '23514', null, 'the lunch map must be a small object');
+select throws_ok(
+  $$ update timetable_settings set short_days = array(select current_date + n from generate_series(1, 61) n)
+     where class_id = (select class_id from t) $$,
+  '23514', null, 'a class has at most 60 short days');
 
 -- ---------- one student's own rows ----------
 select pg_temp.act_as('alex.k@school.ac.th');

@@ -217,8 +217,18 @@ describe.skipIf(!running)('writes through Supabase (local)', () => {
         },
       ],
       bells: [{ classId, periodNumber: 1, start: '08:00', end: '08:50' }],
-      settings: { classId, includeSaturday: true, includeSunday: false },
+      settings: {
+        classId,
+        includeSaturday: true,
+        includeSunday: false,
+        shortDays: ['2026-12-30'],
+      },
     });
+    const { data: settings } = await student.db
+      .from('timetable_settings')
+      .select()
+      .eq('class_id', classId);
+    expect(settings).toMatchObject([{ include_saturday: true, short_days: ['2026-12-30'] }]);
     const { data: slots } = await student.db
       .from('timetable_slots')
       .select()

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { dayKey } from '@/domain/dates';
 import { compareItems, idOf, isCompletedItem } from '@/domain/feed';
 import { planHref } from '@/domain/planner';
-import { dayRows, itemsByDay, monthGrid, monthOf, shiftMonth } from '@/domain/schedule';
+import { bellsOn, dayRows, itemsByDay, monthGrid, monthOf, shiftMonth } from '@/domain/schedule';
 import type { FeedItem } from '@/domain/types';
 import { computeDayLoads, isHeavy } from '@/domain/workload';
 import { useFeedItems } from '@/hooks/useFeed';
@@ -643,8 +643,9 @@ function ClassesThatDay({ day }: { day: string }) {
   const t = useTranslations('schedule');
   const { clock } = useFormat();
   const classId = useTimetableClass();
-  const { slots, bells, subjects } = useTimetableData(classId);
-  const rows = dayRows(bells, slots, new Date(`${day}T12:00:00`).getDay()).flatMap((r) => {
+  const { slots, bells, settings, subjects } = useTimetableData(classId);
+  const dow = new Date(`${day}T12:00:00`).getDay();
+  const rows = dayRows(bellsOn(bells, day, settings), slots, dow).flatMap((r) => {
     const subject = r.kind === 'period' && r.slot ? subjects[r.slot.subjectId] : undefined;
     return r.kind === 'period' && subject
       ? [{ start: r.period.start, subject, room: r.slot?.roomNumber ?? '' }]

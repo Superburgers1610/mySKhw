@@ -1065,18 +1065,21 @@ export type Database = {
           include_saturday: boolean;
           include_sunday: boolean;
           lunch: Json;
+          short_days: string[];
         };
         Insert: {
           class_id: string;
           include_saturday?: boolean;
           include_sunday?: boolean;
           lunch?: Json;
+          short_days?: string[];
         };
         Update: {
           class_id?: string;
           include_saturday?: boolean;
           include_sunday?: boolean;
           lunch?: Json;
+          short_days?: string[];
         };
         Relationships: [
           {

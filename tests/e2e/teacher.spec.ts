@@ -38,6 +38,14 @@ test('the overview replaces the hub for teachers, with no checkboxes', async ({
   await expect(page.getByRole('dialog').getByRole('textbox').first()).toHaveValue(
     'No lab tomorrow',
   );
+  // Deleting it there asks first, and removes it for the class.
+  await page.getByRole('dialog').getByRole('button', { name: m.item.delete, exact: true }).click();
+  await page
+    .getByRole('dialog', { name: fill(m.item.deleteTitle, { title: 'No lab tomorrow' }) })
+    .getByRole('button', { name: m.item.delete, exact: true })
+    .click();
+  await expect(page.getByText(m.toast.noticeDeleted)).toBeVisible();
+  await expect(page.getByText('No lab tomorrow')).toHaveCount(0);
 });
 
 test('an item shows who has not done it, then the roster opens on Not yet', async ({

@@ -82,11 +82,14 @@ function FormSheet({ target, onClose }: { target: ItemFormTarget; onClose: () =>
   const saveAssignment = useAppStore((s) => s.saveAssignment);
   const savePersonal = useAppStore((s) => s.savePersonalTask);
   const deletePersonal = useAppStore((s) => s.deletePersonalTask);
+  const deleteAssignment = useAppStore((s) => s.deleteAssignment);
   const toast = useToasts((s) => s.push);
 
   const a = target.kind === 'class' ? target.assignment : undefined;
   const task = target.kind === 'personal' ? target.task : undefined;
   const canPost = postable.length > 0;
+  // Announcements have no drawer, so they're deleted here; other class items are deleted there.
+  const canDelete = useCan('item.delete', a?.classId) && a?.type === 'ANNOUNCEMENT';
   const due = a?.dueDate ?? task?.dueDate ?? null;
   const dueAllDay = a?.allDay ?? task?.allDay ?? false;
 
@@ -120,6 +123,7 @@ function FormSheet({ target, onClose }: { target: ItemFormTarget; onClose: () =>
     setF((x) => ({ ...x, [k]: v }));
   const [touched, setTouched] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const dateRef = useRef<HTMLInputElement>(null);
 
   const isClass = f.kind === 'class';
@@ -213,9 +217,8 @@ function FormSheet({ target, onClose }: { target: ItemFormTarget; onClose: () =>
   };
 
   const onDelete = () => {
-    if (!task) return;
-    const undo = deletePersonal(task.id);
-    if (undo) toast({ message: t('toast.taskDeleted'), undo });
+    const undo = task ? deletePersonal(task.id) : a ? deleteAssignment(a.id) : null;
+    if (undo) toast({ message: task ? t('toast.taskDeleted') : t('toast.noticeDeleted'), undo });
     onClose();
   };
 
@@ -266,6 +269,11 @@ function FormSheet({ target, onClose }: { target: ItemFormTarget; onClose: () =>
           {task && (
             <Button variant="danger" size="lg" onClick={onDelete}>
               {t('task.delete')}
+            </Button>
+          )}
+          {canDelete && (
+            <Button variant="danger" size="lg" onClick={() => setDeleting(true)}>
+              {t('item.delete')}
             </Button>
           )}
           <Button
@@ -485,6 +493,14 @@ function FormSheet({ target, onClose }: { target: ItemFormTarget; onClose: () =>
         confirmLabel={t('form.discard')}
         onConfirm={onClose}
         onCancel={() => setDiscarding(false)}
+      />
+      <ConfirmDialog
+        open={deleting}
+        title={t('item.deleteTitle', { title: a?.title ?? '' })}
+        body={t('notices.deleteBody')}
+        confirmLabel={t('item.delete')}
+        onConfirm={onDelete}
+        onCancel={() => setDeleting(false)}
       />
     </Sheet>
   );

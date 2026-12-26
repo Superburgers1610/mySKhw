@@ -281,6 +281,8 @@ export interface AppState extends SeedData {
     bells: BellPeriod[],
     weekend: Pick<TimetableSettings, 'includeSaturday' | 'includeSunday'>,
   ): RealtimeEvent | null;
+  /** The dates with short periods, replacing the class's list. */
+  saveShortDays(classId: ID, shortDays: string[]): RealtimeEvent | null;
   /** Dev Tool event simulator: server-side changes by other people, as remote events. */
   simulate(kind: SimulatedEvent): Assignment | null;
 }
@@ -458,11 +460,16 @@ function timetableOf(s: AppState, classId: ID): ClassTimetable {
 }
 
 /** Sends a whole-timetable change (managers and teachers only), with the old one as undo. */
-function sendTimetable(s: AppState, classId: ID, next: ClassTimetable): RealtimeEvent | null {
+function sendTimetable(
+  s: AppState,
+  classId: ID,
+  next: ClassTimetable,
+  previous = timetableOf(s, classId),
+): RealtimeEvent | null {
   if (!can(roleInClass(s, classId), 'timetable.edit')) return null;
   return send(
     { type: 'TIMETABLE_UPDATED', classId, ...next },
-    { type: 'TIMETABLE_UPDATED', classId, ...timetableOf(s, classId) },
+    { type: 'TIMETABLE_UPDATED', classId, ...previous },
   );
 }
 
@@ -722,6 +729,14 @@ export const useAppStore = create<AppState>()(
         saveBells: (classId, bells, weekend) => {
           const s = get();
           return sendTimetable(s, classId, withBells(timetableOf(s, classId), bells, weekend));
+        },
+
+        saveShortDays: (classId, shortDays) => {
+          const s = get();
+          const tt = timetableOf(s, classId);
+          const on = (days: string[]) => ({ ...tt, settings: { ...tt.settings, shortDays: days } });
+          // The undo always lists the dates: a save without them leaves the server's as they are.
+          return sendTimetable(s, classId, on(shortDays), on(tt.settings.shortDays ?? []));
         },
 
         setManager: (membershipId, manager) => {

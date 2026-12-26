@@ -245,6 +245,8 @@ export const fromTimetable = (classId: ID, { slots, bells, settings }: ClassTime
     include_saturday: settings.includeSaturday,
     include_sunday: settings.includeSunday,
     lunch: settings.lunch ?? {},
+    // Left out when this device hasn't loaded them: the server then keeps the class's dates.
+    ...(settings.shortDays ? { short_days: settings.shortDays } : {}),
   },
 });
 
@@ -267,6 +269,7 @@ export const toSettings = (r: Row<'timetable_settings'>): TimetableSettings => (
   lunch: Object.fromEntries(
     Object.entries((r.lunch ?? {}) as Record<string, number>).map(([d, p]) => [Number(d), p]),
   ),
+  shortDays: r.short_days ?? [],
 });
 
 export const toRequest = (r: Row<'co_teacher_requests'>): CoTeacherRequest => ({

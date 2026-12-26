@@ -2,7 +2,7 @@
 -- Run: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select plan(64);
 
 -- ---------- helpers (as in privacy.test.sql) ----------
 create temp table ids (email text primary key, id uuid);
@@ -178,7 +178,8 @@ create temp table tt as select jsonb_build_array(jsonb_build_object('day_of_week
     'subject_id', (select math from s), 'room', '204')) as slots,
   jsonb_build_array(jsonb_build_object('sort_order', 1, 'period_number', 1, 'starts', '08:00', 'ends', '08:50'),
     jsonb_build_object('sort_order', 2, 'period_number', 2, 'starts', '08:50', 'ends', '09:40')) as bells,
-  '{"include_saturday": true, "include_sunday": false, "lunch": {"1": 2}}'::jsonb as settings;
+  '{"include_saturday": true, "include_sunday": false, "lunch": {"1": 2},
+    "short_days": ["2026-12-30"]}'::jsonb as settings;
 grant select on tt to authenticated;
 select pg_temp.act_as('mia.r@school.ac.th');
 select throws_ok(format('select save_timetable(%L, %L, %L, %L)', (select id from c),
@@ -193,12 +194,14 @@ select is((admin_class((select id from c)) #> '{timetable,slots,0}') - 'id' - 'c
   '... the slots');
 select is(admin_class((select id from c)) #>> '{timetable,bells,1,ends}', '09:40:00', '... the bells, in order');
 select is((admin_class((select id from c)) #> '{timetable,settings}') - 'class_id',
-  '{"include_saturday": true, "include_sunday": false, "lunch": {"1": 2}}'::jsonb, '... and the weekend and lunch');
+  (select settings from tt), '... and the weekend, lunch and short days');
 select pg_temp.act_as('alex.k@school.ac.th');
 select lives_ok(format('select save_timetable(%L, %L, %L, %L)', (select id from c), '[]',
-    (select bells from tt), (select settings from tt)),
+    (select bells from tt), (select settings - 'short_days' from tt)),
   'a Student Manager saves with the same call');
 select pg_temp.act_as_admin();
+select is((select short_days from timetable_settings where class_id = (select id from c)), array['2026-12-30']::date[],
+  '... and a save without short_days (an older app) keeps them');
 select is((select count(*)::int from admin_log where action = 'class.timetable'), 1, '... and only the admin''s save is logged');
 select pg_temp.act_as('support.myskhw@gmail.com');
 

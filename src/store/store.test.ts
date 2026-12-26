@@ -567,6 +567,21 @@ describe('timetable editing', () => {
     expect(s().timetableSettings[MAIN_CLASS_ID]?.includeSaturday).toBe(true);
   });
 
+  it('short days: managers set them, other timetable saves keep them, undo restores', () => {
+    const days = () => s().timetableSettings[MAIN_CLASS_ID]?.shortDays;
+    s().setRoleOverride(MAIN_CLASS_ID, 'STUDENT');
+    expect(s().saveShortDays(MAIN_CLASS_ID, ['2026-09-25'])).toBeNull();
+    s().setRoleOverride(MAIN_CLASS_ID, 'STUDENT_MANAGER');
+    const undo = s().saveShortDays(MAIN_CLASS_ID, ['2026-09-25']);
+    s().saveSlot(MAIN_CLASS_ID, 2, 5, { subjectId: 's-art' });
+    const bells = s().bellSchedule.filter((b) => b.classId === MAIN_CLASS_ID);
+    s().saveBells(MAIN_CLASS_ID, bells, { includeSaturday: true, includeSunday: false });
+    expect(days()).toEqual(['2026-09-25']);
+    emitUndo(undo!);
+    // An explicit empty list, so the server clears them too.
+    expect(days()).toEqual([]);
+  });
+
   it('lunch: one cell a day, moved by marking another, cleared by giving it a subject', () => {
     s().setRoleOverride(MAIN_CLASS_ID, 'CO_TEACHER');
     const lunch = () => s().timetableSettings[MAIN_CLASS_ID]?.lunch?.[3];

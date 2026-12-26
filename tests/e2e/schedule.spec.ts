@@ -114,9 +114,26 @@ test('students can’t edit the timetable; managers edit a period, bells and wee
   await sheet.getByRole('button', { name: m.slot.save }).click();
   await expect(page.getByText(m.saved)).toBeVisible();
 
+  // A short day (today is offered first): the note names it, and the regular bell times stay.
+  const note = page.getByText(m.short.note.split('{')[0]!);
+  await expect(note).toHaveCount(0);
+  await page.getByRole('button', { name: m.short.open, exact: true }).click();
+  const short = page.getByRole('dialog', { name: m.short.open });
+  await short.getByRole('button', { name: m.short.add }).click();
+  await expect(short.getByRole('listitem')).toHaveCount(1);
+  await expect(short.getByRole('button', { name: m.short.add })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  if (phone) await days.getByRole('button').nth(2).click(); // Wednesday, today
+  await expect(note).toBeVisible();
+  // At 10:00 a short day is in period 3 (09:50), a regular one in period 2.
+  await expect(
+    page.getByText(info.project.name.endsWith('-th') ? '09:50' : /^9:50/).first(),
+  ).toBeVisible();
+
   await page.getByRole('button', { name: m.bells.open }).click();
   const bells = page.getByRole('dialog', { name: m.bells.title });
   const end1 = bells.getByLabel(m.bells.end).first();
+  await expect(end1).toHaveValue('09:20');
   await end1.fill('09:30'); // now overlaps period 2 (09:20)
   await expect(bells.getByText(m.bells.overlap)).toBeVisible();
   await expect(bells.getByRole('button', { name: m.bells.save })).toBeDisabled();

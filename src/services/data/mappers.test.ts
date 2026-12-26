@@ -4,6 +4,7 @@ import {
   fromOverride,
   fromPlanBlock,
   fromSubject,
+  fromTimetable,
   toInstant,
   toOverride,
   toPlanBlock,
@@ -79,5 +80,17 @@ describe('date mapping (database local date + time ⇄ app instant)', () => {
       minutes: 45,
     });
     expect(fromPlanBlock(toPlanBlock(task))).toEqual(task);
+  });
+});
+
+describe('short days', () => {
+  it('are sent only when this device knows them, so a save never wipes the class’s dates', () => {
+    const settings = { classId: 'c1', includeSaturday: false, includeSunday: false };
+    const sent = (shortDays?: string[]) =>
+      fromTimetable('c1', { slots: [], bells: [], settings: { ...settings, shortDays } })
+        .p_settings;
+    expect(sent()).not.toHaveProperty('short_days');
+    expect(sent([])).toMatchObject({ short_days: [] });
+    expect(sent(['2026-12-30'])).toMatchObject({ short_days: ['2026-12-30'] });
   });
 });

@@ -144,7 +144,11 @@ export function validateBells(bells: BellPeriod[]): Map<number, BellError> {
 // The school day: 50-minute periods from 08:30, one of them lunch (which one differs by day:
 // TimetableSettings.lunch), 9 by default and never more than 10.
 export const MAX_PERIOD = 10;
-const SLOT = 50;
+export const SLOT = 50;
+/** A period's length on a short day, such as a day with a school event. */
+export const SHORT_SLOT = 40;
+/** The most short days a class keeps (the database refuses more); the oldest go first. */
+export const MAX_SHORT_DAYS = 60;
 
 /** "HH:mm" of minutes from midnight. */
 export const clockOf = (min: number): string =>
@@ -160,6 +164,38 @@ export function nextBell(bells: BellPeriod[], classId: string): BellPeriod | nul
   const start = last ? minutes(last.end) : 8 * 60 + 30;
   if (n > MAX_PERIOD) return null;
   return { classId, periodNumber: n, start: clockOf(start), end: clockOf(start + SLOT) };
+}
+
+const lengthOf = (b: BellPeriod) => minutes(b.end) - minutes(b.start);
+
+/** Whether there's a 50-minute period to shorten. */
+export const canShorten = (bells: BellPeriod[]): boolean => bells.some((b) => lengthOf(b) === SLOT);
+
+/** Whether the class runs short periods on date `key` (`yyyy-MM-dd`). */
+export const isShortDay = (
+  bells: BellPeriod[],
+  key: string,
+  settings?: Pick<TimetableSettings, 'shortDays'>,
+): boolean => !!settings?.shortDays?.includes(key) && canShorten(bells);
+
+/**
+ * The bells on date `key`. On a short day, 50-minute periods run 40: the first bell and the breaks
+ * stay as they are, later periods move up, and periods of any other length keep it.
+ */
+export function bellsOn(
+  bells: BellPeriod[],
+  key: string,
+  settings?: Pick<TimetableSettings, 'shortDays'>,
+): BellPeriod[] {
+  if (!isShortDay(bells, key, settings)) return bells;
+  let saved = 0;
+  return [...bells]
+    .sort((a, b) => minutes(a.start) - minutes(b.start))
+    .map((b) => {
+      const start = clockOf(minutes(b.start) - saved);
+      if (lengthOf(b) === SLOT) saved += SLOT - SHORT_SLOT;
+      return { ...b, start, end: clockOf(minutes(b.end) - saved) };
+    });
 }
 
 /** Weekday of a day key, for looking up timetable slots. */
